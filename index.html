@@ -283,6 +283,34 @@ nav.tabs{background:rgba(255,255,255,.82);border-top:1px solid var(--line)}
 .bk{background:#FFF4E8}
 .top h1,.card h2,.sheet h2{font-weight:500;color:var(--burgundy)}
 .ring .center-day{font-weight:500;fill:var(--burgundy)}
+
+/* ===== Calendar v10: centred block + lined grid ===== */
+.greetwrap{padding:clamp(12px,calc((100dvh - 700px)/5),22px) 0 0}
+.calmid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 0}
+.calfoot{padding-bottom:4px}
+.calfoot .legend{margin-top:0}
+.calhead{margin:0 0 8px}
+body[data-tab="calendar"] .cal-grid.lined{--rowh:clamp(38px,calc((100dvh - 470px - var(--safe-t) - var(--safe-b))/6),54px);
+  gap:0;row-gap:0;margin:0;background:rgba(255,255,255,.88);border:1px solid #F4D3DE;border-radius:20px;overflow:hidden;
+  box-shadow:0 10px 30px rgba(236,120,160,.10)}
+.cal-grid.lined .cal-dow{padding:7px 0 6px;background:#FFF5F8;border-bottom:1px solid #F4D3DE;opacity:1;color:var(--burgundy-2)}
+body[data-tab="calendar"] .cal-grid.lined .day{width:auto;height:var(--rowh);border-radius:0;justify-self:stretch;
+  background:transparent;box-shadow:none;outline:0;border-right:1px solid #F8E1E9;border-bottom:1px solid #F8E1E9;color:var(--ink)}
+.cal-grid.lined .day:nth-child(7n){border-right:0}
+.cal-grid.lined .day:nth-last-child(-n+7){border-bottom:0}
+.cal-grid.lined .day.out{opacity:1}
+.cal-grid.lined .day.out .dn{opacity:.3}
+.cal-grid.lined .dn{--dot:min(calc(var(--rowh) - 8px),40px);width:var(--dot);height:var(--dot);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500}
+.cal-grid.lined .day.actual .dn{background:radial-gradient(circle at 35% 30%,#F27AA2,#D7336D 60%,#B81D52);color:#fff;font-weight:700;box-shadow:0 3px 8px rgba(215,51,109,.25)}
+.cal-grid.lined .day.pred .dn{background:var(--c-pred);color:var(--c-pred-ink);box-shadow:inset 0 0 0 1px #FBC3D5}
+.cal-grid.lined .day.ov .dn{background:radial-gradient(circle at 35% 30%,#A6D3AE,#6FA77C 65%,#558C63);color:#fff;font-weight:700;box-shadow:0 3px 8px rgba(111,167,124,.28)}
+.cal-grid.lined .day.today .dn{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--c-today)}
+.cal-grid.lined .day.actual.today .dn,.cal-grid.lined .day.ov.today .dn{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--c-today)}
+.cal-grid.lined .day:active{background:#FFF3F7}
+:root[data-theme="dark"] body[data-tab="calendar"] .cal-grid.lined{background:var(--card);border-color:var(--line)}
+:root[data-theme="dark"] .cal-grid.lined .cal-dow{background:var(--blush-2);border-color:var(--line)}
+:root[data-theme="dark"] .cal-grid.lined .day{border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -682,17 +710,17 @@ function viewCalendar(){
   for (let i=0;i<cells;i++){
     const iso = add(start,i), out = iso.slice(0,7)!==ui.calYM;
     const cls = ['day', dayClass(iso), out?'out':'', iso===C.today?'today':'', iso===ui.selDate?'sel':''].join(' ');
-    g += `<button class="${cls}" data-act="day" data-date="${iso}" aria-label="${fmt(iso,'long')}">${Number(iso.slice(8))}</button>`;
+    g += `<button class="${cls}" data-act="day" data-date="${iso}" aria-label="${fmt(iso,'long')}"><span class="dn">${Number(iso.slice(8))}</span></button>`;
   }
   const cd = C.last ? dd(C.last.start, C.today)+1 : null;
-  return `<header class="greetwrap"><div class="greet">My dear Nida</div><svg class="orn" viewBox="0 0 220 22" aria-hidden="true"><path d="M8 11 C40 11 60 4 92 10" stroke="#F2A7C0" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M212 11 C180 11 160 4 128 10" stroke="#F2A7C0" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="11" r="1.8" fill="#F7BBCD"/><circle cx="212" cy="11" r="1.8" fill="#F7BBCD"/><use href="#lf" x="88" y="4" width="14" height="14" transform="rotate(-60 95 11)"/><use href="#lf" x="118" y="4" width="14" height="14" transform="rotate(60 125 11)"/><use href="#bl" x="99" y="-1" width="22" height="22"/></svg></header><div class="calbody"><div class="calhead">
+  return `<header class="greetwrap"><div class="greet">My dear Nida</div><svg class="orn" viewBox="0 0 220 22" aria-hidden="true"><path d="M8 11 C40 11 60 4 92 10" stroke="#F2A7C0" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M212 11 C180 11 160 4 128 10" stroke="#F2A7C0" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="11" r="1.8" fill="#F7BBCD"/><circle cx="212" cy="11" r="1.8" fill="#F7BBCD"/><use href="#lf" x="88" y="4" width="14" height="14" transform="rotate(-60 95 11)"/><use href="#lf" x="118" y="4" width="14" height="14" transform="rotate(60 125 11)"/><use href="#bl" x="99" y="-1" width="22" height="22"/></svg></header><div class="calmid"><div class="calhead">
       <button class="iconbtn" data-act="calPrev" aria-label="Previous month">‹</button>
       <button class="cal-title" data-act="calPick"><span class="mt">${MONTHS[m-1]} ${y}${flowers('sprig','fl-sprig')}</span><span class="tiny">${fmt(C.today,'dm')}${cd?` · day ${cd}`:''}</span></button>
       <button class="iconbtn" data-act="calNext" aria-label="Next month">›</button></div>
-    <div class="cal-grid" id="calGrid">${g}</div>
-    <div class="legend"><span><i style="background:var(--c-actual)"></i>Period</span><span><i style="background:var(--c-pred)"></i>Predicted</span><span><i style="background:var(--c-ov)"></i>Ovulation (est.)</span></div>
+    <div class="cal-grid lined" id="calGrid">${g}</div></div>
+    <div class="calfoot"><div class="legend"><span><i style="background:var(--c-actual)"></i>Period</span><span><i style="background:var(--c-pred)"></i>Predicted</span><span><i style="background:var(--c-ov)"></i>Ovulation (est.)</span></div>
     <p class="hint">Tap first day to start · tap last day to end</p>
-    ${summaryCard()}${NOTE}</div>`;
+    ${summaryCard()}</div>`;
 }
 function summaryCard(){
   const nx = C.preds[0];
