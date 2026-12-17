@@ -164,7 +164,8 @@ table.t th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:
 .dialog .box p{margin:8px 0 16px;color:var(--ink-2);white-space:pre-line}
 .toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translateX(-50%) translateY(20px);opacity:0;z-index:90;background:var(--ink);color:var(--ivory);padding:10px 16px;border-radius:999px;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-.toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;background:#C2185B;color:#fff;white-space:nowrap}
+.toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;background:#C2185B;color:#fff;white-space:normal;max-width:calc(100vw - 24px);text-align:left}
+.toast .undo{flex:none}
 .toast .undo{border:0;background:rgba(255,255,255,.22);color:#fff;font-weight:700;border-radius:999px;padding:6px 12px;min-height:34px}
 .hint{text-align:center;font-size:12.5px;color:var(--ink-3);margin:4px 0 0;letter-spacing:.02em}
 ul.cy-list li.cy{justify-content:flex-start;gap:14px;padding:10px 0}
@@ -311,6 +312,14 @@ body[data-tab="calendar"] .cal-grid.lined .day{width:auto;height:var(--rowh);bor
 :root[data-theme="dark"] body[data-tab="calendar"] .cal-grid.lined{background:var(--card);border-color:var(--line)}
 :root[data-theme="dark"] .cal-grid.lined .cal-dow{background:var(--blush-2);border-color:var(--line)}
 :root[data-theme="dark"] .cal-grid.lined .day{border-color:var(--line)}
+
+/* ===== v11: expected period + fertile window colours (MyDaysX style) ===== */
+:root{--c-ov:#EDB32F}
+.cal-grid.lined .day.estp .dn{background:#F5AFC6;color:#9E1446;font-weight:600}
+.cal-grid.lined .day.fert .dn{background:#FBEBB8;color:#7A5A00;box-shadow:inset 0 0 0 1px #F1D57E}
+.cal-grid.lined .day.ov .dn{background:radial-gradient(circle at 35% 30%,#FAD878,#F2C14E 60%,#E0A52A);color:#5A3E00;font-weight:700;box-shadow:0 3px 8px rgba(224,165,42,.32)}
+.cal-grid.lined .day.estp.today .dn,.cal-grid.lined .day.fert.today .dn{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--c-today)}
+.pill.ovp{background:#F2C14E;color:#5A3E00}
 </style>
 </head>
 <body>
@@ -533,8 +542,10 @@ function buildDayMap(o){
 function dayClass(iso){
   const x = C.dayMap.get(iso); if (!x) return '';
   if (x.actual) return 'actual';
+  if (x.estp) return 'estp';
   if (x.ov) return 'ov';
   if (x.pred) return 'pred';
+  if (x.fert) return 'fert';
   return '';
 }
 function periodOn(iso){
@@ -674,8 +685,9 @@ function ringSVG(){
     return `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${(a1-a0)>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" stroke="${color}" stroke-width="${sw}" fill="none"/>`; };
   const rel = iso => dd(L.start, iso) + 1;
   const pd = L.end ? dd(L.start,L.end)+1 : (C.avgP||5);
-  let segs = arc(1, pd, 'var(--c-actual)');
-  if (p.ov) segs += arc(rel(p.ov), rel(p.ov), 'var(--c-ov)');
+  let segs = L.end ? arc(1, pd, 'var(--c-actual)') : arc(1, 1, 'var(--c-actual)') + arc(2, pd, '#F5AFC6');
+  segs += arc(rel(p.fertStart), rel(p.fertEnd), '#FBE6A6');
+  if (p.ov) segs += arc(rel(p.ov), rel(p.ov), '#EDB32F');
   const [mx,my] = pt(ang(day) + (360/len)/2);
   return `<svg class="ring" viewBox="0 0 220 220" role="img" aria-label="Cycle day ${day} of about ${len}">
     <circle cx="${cx}" cy="${cy}" r="${r}" stroke="var(--blush-2)" stroke-width="${sw}" fill="none"/>${segs}
@@ -718,7 +730,7 @@ function viewCalendar(){
       <button class="cal-title" data-act="calPick"><span class="mt">${MONTHS[m-1]} ${y}${flowers('sprig','fl-sprig')}</span><span class="tiny">${fmt(C.today,'dm')}${cd?` · day ${cd}`:''}</span></button>
       <button class="iconbtn" data-act="calNext" aria-label="Next month">›</button></div>
     <div class="cal-grid lined" id="calGrid">${g}</div></div>
-    <div class="calfoot"><div class="legend"><span><i style="background:var(--c-actual)"></i>Period</span><span><i style="background:var(--c-pred)"></i>Predicted</span><span><i style="background:var(--c-ov)"></i>Ovulation (est.)</span></div>
+    <div class="calfoot"><div class="legend"><span><i style="background:var(--c-actual)"></i>Period</span><span><i style="background:#F5AFC6"></i>Expected</span><span><i style="background:#FBEBB8;box-shadow:inset 0 0 0 1px #F1D57E"></i>Fertile</span><span><i style="background:#F2C14E"></i>Ovulation</span></div>
     <p class="hint">Tap first day to start · tap last day to end</p>
     ${summaryCard()}</div>`;
 }
@@ -1088,7 +1100,7 @@ async function tapDay(d){
     next.start = d; done(`Period now starts ${fmt(d,'short')}`, snap); return;
   }
   state.periods.push({id:uid(), start:d, end:null, endSrc:null, src:'Manual'});
-  done('Period started · tap the last day when it ends', snap);
+  done('Period started · tap last day to end', snap);
 }
 
 /* ----- Theme ----- */
